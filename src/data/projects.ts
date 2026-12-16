@@ -13,82 +13,74 @@ import type { Project } from './types';
 export const projects: Project[] = [
   // ── 01 ─────────────────────────────────────────────────────
   {
-    slug: 'parr',
+    slug: 'exoskeleton',
     number: '01',
-    title: 'PARR',
-    kicker: 'Autonomous mobile robot',
-    period: 'Fall 2026',
-    context: 'Autonomous Mobile Robots, University of Virginia',
-    team: 'Team of 4 · with I. Guillen, R. Wen and R. Bouallegui',
+    title: 'Exoskeleton Control Research',
+    kicker: 'Rehabilitation robotics · WEARLab',
+    period: 'Summer 2026 · 10 weeks',
+    context: 'WEARLab, University of Virginia · advised by Professor Sun',
+    team: 'Research project',
     summary:
-      'A TurtleBot 4 that follows its user, reads hand gestures, and drives to a chosen waypoint and back, built to help people with limited mobility retrieve household items.',
+      'Feedback control and system identification for a wearable, cable-driven elbow exoskeleton that tracks a desired bending motion using IMU feedback.',
     overview:
-      'PARR (Personal Autonomous Robot Receiver) combines camera-based following, hand-gesture commands and LiDAR safety supervision on a TurtleBot 4 running ROS 2. The robot follows a marker the user carries, and when the user signals with one or two fingers it records its pose, drives to the selected waypoint, holds, and returns.',
+      'A wearable one-degree-of-freedom elbow exoskeleton for rehabilitation. Motors in a back-mounted box wind cables that run to cuffs on the arm, so no heavy actuator sits at the joint. IMUs measure the elbow angle and a Teensy 4.1 closes the loop.',
     heroImage: {
       type: 'image',
-      src: 'media/projects/parr/hero.jpg',
-      alt: 'The TurtleBot 4 following a person holding a yellow ball in the lab, and a waypoint test',
+      src: 'media/projects/exoskeleton/hero.jpg',
+      alt: 'The exoskeleton worn from the side and front, next to a CAD render of the three-motor actuator box',
     },
-    visual: 'navigation',
-    technologies: ['ROS 2', 'C++', 'Python', 'OpenCV', 'MediaPipe', 'LiDAR', 'Nav2', 'SLAM', 'Odometry', 'Feedback control'],
+    visual: 'control-response',
+    technologies: ['PID control', 'Motor control', 'IMU sensing', 'System identification', 'MATLAB', 'Embedded systems', 'Cable-driven actuation', 'Rehabilitation robotics'],
     contribution: [
-      'Built and saved an indoor map of the test space (SLAM).',
-      'Worked on localization and on Nav2 navigation between predefined locations.',
-      'Tested map-based navigation separately from the gesture mission so each could be debugged on its own.',
-      'Helped integrate the subsystems into the full follow → gesture → waypoint → return mission.',
+      'Developed and tuned the feedback controller on the Teensy 4.1.',
+      'Collected motor and angle data and modeled the motor response in MATLAB.',
+      'Worked with BNO055 IMUs, DC gearmotors with quadrature encoders, and PWM motor drivers.',
+      'Tested the effect of direction changes and noisy velocity measurements, and added limits to handle them.',
     ],
     challenge:
-      'The robot has to find and follow one specific person, understand a simple command without a phone or screen, drive somewhere useful, and come back, all while never driving into people or furniture. The camera sits low on the base, which made face tracking unreliable from the start.',
+      'Rehab devices tend to be bulky, mechanically complex and hard to make portable. Cable drive moves the motor off the joint, but friction, cable routing, arm position and changing human loads all change how a motor command moves the arm. Hand-tuned gains worked for one person and not the next.',
     systemDesign: [
-      'A TurtleBot 4 base carries an OAK-D camera and a LiDAR. Python ROS 2 nodes handle perception with OpenCV and MediaPipe. C++ nodes run the mission logic and velocity control.',
-      'Every velocity command passes through a LiDAR safety layer before it reaches the base, so perception or mission bugs cannot override collision checks.',
+      'Hardware: Teensy 4.1, BNO055 IMUs, DRV8871 motor drivers, three 270:1 12 V DC gearmotors with quadrature encoders.',
+      'Mechanical: spools wind cable that runs through plastic tubing to cuffs on the upper arm and forearm.',
     ],
     approach: [
       {
-        title: 'Yellow ball detection',
-        body: 'The user carries a yellow tennis ball as a marker. Each frame is converted to HSV, yellow regions are thresholded, and small noise is removed. A contour counts as the ball only if it passes area, circularity and fill checks. The smallest enclosing circle gives the ball center and radius.',
-        equations: ['C = 4πA / P²        (1 for a perfect circle)', 'area ≥ 40 px²   ·   C ≥ 0.60   ·   fill ≥ 0.62'],
+        title: 'Measurement model',
+        body: 'Encoder counts give spool rotation and cable travel. Near one arm position, cable travel maps almost linearly to elbow angle, though that factor changes as the arm moves.',
+        equations: ['ΔL = 2π·r_s·Δc / N_enc      v_c ≈ ΔL/Δt', 'Δθ ≈ k_θ·ΔL'],
       },
       {
-        title: 'Camera-based distance estimate',
-        body: 'With a known ball diameter D, the pinhole camera model relates apparent size to distance. Small pixel errors grow with range, so the estimate needs calibration before it can be trusted far away.',
-        equations: ['d ≈ f_x · D / d_px'],
+        title: 'Gray-box identification',
+        body: 'Small PWM commands did not move the motor at all, so the model removes a deadband of about 90 PWM counts. With a constant motor gain, cable velocity integrates into displacement, giving an integrator plant.',
+        equations: ['u_eff = u − u_dead,   u_dead ≈ 90 PWM', 'G(s) = Θ(s)/U_eff(s) = K_m·k_θ / s'],
       },
       {
-        title: 'Following controller',
-        body: 'A proportional controller turns toward the ball and regulates following distance. Forward speed drops when the ball is far from image center, and speed limits and safety checks are applied after the controller.',
-        equations: ['e_x = (c_x − x_b) / c_x', 'ω = K_ω · e_x        v = K_v · (d − d_stop)'],
+        title: 'PI tuning by pole placement',
+        body: 'Closing a PI loop around the integrator plant gives a second-order system. Matching its denominator to a target damping and natural frequency gives starting gains, which still have to be tested on hardware.',
+        equations: ['T(s) = (aK_p·s + aK_i) / (s² + aK_p·s + aK_i),   a = K_m·k_θ', 'K_p = 2ζω_n / a      K_i = ω_n² / a'],
       },
       {
-        title: 'Gesture commands and waypoint control',
-        body: 'MediaPipe hand landmarks detect one or two fingers pointing down (waypoint 1 or 2). Three matching confident frames are required. The robot saves its pose, stops following, transforms the waypoint offset into the odometry frame, and drives to it using distance and heading error.',
-        equations: [
-          '[x_g, y_g] = [x₀, y₀] + R(ψ₀) · [dx, dy]',
-          'ρ = √((x_g − x)² + (y_g − y)²)',
-          'e_ψ = wrap(atan2(y_g − y, x_g − x) − ψ)',
-        ],
+        title: 'PI + velocity feedback',
+        body: 'The final controller adds an inner velocity loop. Clamping the velocity command stopped it overreacting to noisy readings, and limiting fast direction changes stopped PWM from slamming between positive and negative.',
+        equations: ['u_v = K_v·(θ̇_d − θ̇_m),   −1.5 ≤ u_v ≤ 1.5', 'u = u_PI + u_v'],
       },
     ],
     results: [
-      { label: 'Ball following', value: '≈ 1.2 m', note: 'Detectable range in the tested setup.' },
-      { label: 'Gesture mission', value: 'Demonstrated', note: 'Waypoint reached, 3 s hold, return.' },
-      { label: 'Safety: slow', value: '0.70 m', note: 'Forward speed reduced for obstacles ahead.' },
-      { label: 'Safety: stop', value: '0.40 m', note: 'Stop for obstacles in any direction.' },
+      { label: 'Tracking MAE', value: '1.52° → 1.37°', note: 'Before / after velocity and direction-change limits (research slides).' },
+      { label: 'Repeated motion', value: 'Tracked with lag', note: 'Arm followed the desired repeated motion with some delay.' },
     ],
-    // EDIT ME when Nav2 integration is final.
-    status: {
-      label: 'Nav2 integration',
-      value: 'Map saved and Nav2 tested separately. Connecting map-based navigation to the full gesture mission is still in progress.',
-    },
     lessons: [
-      'Small odometry jitter kept resetting the three-second hold timer at the waypoint, so the robot never left. Allowing a small tolerance fixed it; it still needs a check for stale data.',
-      'Choosing a robust marker (a yellow ball) beat fighting a bad camera angle for face tracking.',
+      'One linear G(s) cannot describe the whole system: gravity and arm position change the plant, and the model ignored motor acceleration, delay and settling.',
+      'The identification data came from a bar-linkage test rig, not a person, and there was not enough of it. Next: more data, better IMU filtering (Kalman filter), BLDC motors, and adaptive control.',
     ],
     gallery: [
-      { type: 'image', src: 'media/projects/parr/ball-detection.jpg', alt: 'Camera frame with the yellow ball detected and circled in green', caption: 'Ball detection in the camera feed' },
+      { type: 'image', src: 'media/projects/exoskeleton/tracking-trace.jpg', alt: 'Plot of desired and measured elbow angle over two minutes of repeated motion', caption: 'Desired vs. measured angle during repeated motion' },
+      { type: 'image', src: 'media/projects/exoskeleton/step-response.png', alt: 'Target and measured elbow angle for a 90 degree step', caption: 'Tracking a 90° step: target (red) vs. measured (blue)' },
+      { type: 'image', src: 'media/projects/exoskeleton/cable-angle-fit.png', alt: 'Measured elbow angle against cable displacement with a linear fit', caption: 'Identified cable-to-angle relationship' },
+      { type: 'image', src: 'media/projects/exoskeleton/testing.jpg', alt: 'Bench testing the exoskeleton in the lab', caption: 'Bench testing' },
     ],
     links: [],
-    assetSlots: ['TurtleBot 4 photos', 'ROS 2 node graph', 'RViz screenshots', 'SLAM map', 'Gesture recognition screenshot', 'Demo video (public/media/projects/parr/demo.mp4)'],
+    assetSlots: ['System block diagram', 'Trial video'],
   },
 
   // ── 02 ─────────────────────────────────────────────────────
@@ -174,8 +166,88 @@ export const projects: Project[] = [
 
   // ── 03 ─────────────────────────────────────────────────────
   {
-    slug: 'fridgebot',
+    slug: 'parr',
     number: '03',
+    title: 'PARR',
+    kicker: 'Personal Autonomous Robot Receiver',
+    period: 'Fall 2026',
+    context: 'Autonomous Mobile Robots, University of Virginia',
+    team: 'Team of 4 · with I. Guillen, R. Wen and R. Bouallegui',
+    summary:
+      'A TurtleBot 4 that follows its user, reads hand gestures, and drives to a chosen waypoint and back, built to help people with limited mobility retrieve household items.',
+    overview:
+      'PARR (Personal Autonomous Robot Receiver) combines camera-based following, hand-gesture commands and LiDAR safety supervision on a TurtleBot 4 running ROS 2. The robot follows a marker the user carries, and when the user signals with one or two fingers it records its pose, drives to the selected waypoint, holds, and returns.',
+    heroImage: {
+      type: 'image',
+      src: 'media/projects/parr/hero.jpg',
+      alt: 'The TurtleBot 4 following a person holding a yellow ball in the lab, and a waypoint test',
+    },
+    visual: 'navigation',
+    technologies: ['ROS 2', 'C++', 'Python', 'OpenCV', 'MediaPipe', 'LiDAR', 'Nav2', 'SLAM', 'Odometry', 'Feedback control'],
+    contribution: [
+      'Built and saved an indoor map of the test space (SLAM).',
+      'Worked on localization and on Nav2 navigation between predefined locations.',
+      'Tested map-based navigation separately from the gesture mission so each could be debugged on its own.',
+      'Helped integrate the subsystems into the full follow → gesture → waypoint → return mission.',
+    ],
+    challenge:
+      'The robot has to find and follow one specific person, understand a simple command without a phone or screen, drive somewhere useful, and come back, all while never driving into people or furniture. The camera sits low on the base, which made face tracking unreliable from the start.',
+    systemDesign: [
+      'A TurtleBot 4 base carries an OAK-D camera and a LiDAR. Python ROS 2 nodes handle perception with OpenCV and MediaPipe. C++ nodes run the mission logic and velocity control.',
+      'Every velocity command passes through a LiDAR safety layer before it reaches the base, so perception or mission bugs cannot override collision checks.',
+    ],
+    approach: [
+      {
+        title: 'Yellow ball detection',
+        body: 'The user carries a yellow tennis ball as a marker. Each frame is converted to HSV, yellow regions are thresholded, and small noise is removed. A contour counts as the ball only if it passes area, circularity and fill checks. The smallest enclosing circle gives the ball center and radius.',
+        equations: ['C = 4πA / P²        (1 for a perfect circle)', 'area ≥ 40 px²   ·   C ≥ 0.60   ·   fill ≥ 0.62'],
+      },
+      {
+        title: 'Camera-based distance estimate',
+        body: 'With a known ball diameter D, the pinhole camera model relates apparent size to distance. Small pixel errors grow with range, so the estimate needs calibration before it can be trusted far away.',
+        equations: ['d ≈ f_x · D / d_px'],
+      },
+      {
+        title: 'Following controller',
+        body: 'A proportional controller turns toward the ball and regulates following distance. Forward speed drops when the ball is far from image center, and speed limits and safety checks are applied after the controller.',
+        equations: ['e_x = (c_x − x_b) / c_x', 'ω = K_ω · e_x        v = K_v · (d − d_stop)'],
+      },
+      {
+        title: 'Gesture commands and waypoint control',
+        body: 'MediaPipe hand landmarks detect one or two fingers pointing down (waypoint 1 or 2). Three matching confident frames are required. The robot saves its pose, stops following, transforms the waypoint offset into the odometry frame, and drives to it using distance and heading error.',
+        equations: [
+          '[x_g, y_g] = [x₀, y₀] + R(ψ₀) · [dx, dy]',
+          'ρ = √((x_g − x)² + (y_g − y)²)',
+          'e_ψ = wrap(atan2(y_g − y, x_g − x) − ψ)',
+        ],
+      },
+    ],
+    results: [
+      { label: 'Ball following', value: '≈ 1.2 m', note: 'Detectable range in the tested setup.' },
+      { label: 'Gesture mission', value: 'Demonstrated', note: 'Waypoint reached, 3 s hold, return.' },
+      { label: 'Safety: slow', value: '0.70 m', note: 'Forward speed reduced for obstacles ahead.' },
+      { label: 'Safety: stop', value: '0.40 m', note: 'Stop for obstacles in any direction.' },
+    ],
+    // EDIT ME when Nav2 integration is final.
+    status: {
+      label: 'Nav2 integration',
+      value: 'Map saved and Nav2 tested separately. Connecting map-based navigation to the full gesture mission is still in progress.',
+    },
+    lessons: [
+      'Small odometry jitter kept resetting the three-second hold timer at the waypoint, so the robot never left. Allowing a small tolerance fixed it; it still needs a check for stale data.',
+      'Choosing a robust marker (a yellow ball) beat fighting a bad camera angle for face tracking.',
+    ],
+    gallery: [
+      { type: 'image', src: 'media/projects/parr/ball-detection.jpg', alt: 'Camera frame with the yellow ball detected and circled in green', caption: 'Ball detection in the camera feed' },
+    ],
+    links: [],
+    assetSlots: ['TurtleBot 4 photos', 'ROS 2 node graph', 'RViz screenshots', 'SLAM map', 'Gesture recognition screenshot', 'Demo video (public/media/projects/parr/demo.mp4)'],
+  },
+
+  // ── 04 ─────────────────────────────────────────────────────
+  {
+    slug: 'fridgebot',
+    number: '04',
     title: 'FridgeBot V2',
     kicker: 'Autonomous navigation',
     period: 'Fall 2026',
@@ -237,78 +309,6 @@ export const projects: Project[] = [
     ],
     links: [],
     assetSlots: ['Robot photo', 'System architecture diagram', 'Docking video'],
-  },
-
-  // ── 04 ─────────────────────────────────────────────────────
-  {
-    slug: 'exoskeleton',
-    number: '04',
-    title: 'Exoskeleton Control Research',
-    kicker: 'Rehabilitation robotics · WEARLab',
-    period: 'Summer 2026 · 10 weeks',
-    context: 'WEARLab, University of Virginia · advised by Professor Sun',
-    team: 'Research project',
-    summary:
-      'Feedback control and system identification for a wearable, cable-driven elbow exoskeleton that tracks a desired bending motion using IMU feedback.',
-    overview:
-      'A wearable one-degree-of-freedom elbow exoskeleton for rehabilitation. Motors in a back-mounted box wind cables that run to cuffs on the arm, so no heavy actuator sits at the joint. IMUs measure the elbow angle and a Teensy 4.1 closes the loop.',
-    heroImage: {
-      type: 'image',
-      src: 'media/projects/exoskeleton/hero.jpg',
-      alt: 'The exoskeleton worn from the side and front, next to a CAD render of the three-motor actuator box',
-    },
-    visual: 'control-response',
-    technologies: ['PID control', 'Motor control', 'IMU sensing', 'System identification', 'MATLAB', 'Embedded systems', 'Cable-driven actuation', 'Rehabilitation robotics'],
-    contribution: [
-      'Developed and tuned the feedback controller on the Teensy 4.1.',
-      'Collected motor and angle data and modeled the motor response in MATLAB.',
-      'Worked with BNO055 IMUs, DC gearmotors with quadrature encoders, and PWM motor drivers.',
-      'Tested the effect of direction changes and noisy velocity measurements, and added limits to handle them.',
-    ],
-    challenge:
-      'Rehab devices tend to be bulky, mechanically complex and hard to make portable. Cable drive moves the motor off the joint, but friction, cable routing, arm position and changing human loads all change how a motor command moves the arm. Hand-tuned gains worked for one person and not the next.',
-    systemDesign: [
-      'Hardware: Teensy 4.1, BNO055 IMUs, DRV8871 motor drivers, three 270:1 12 V DC gearmotors with quadrature encoders.',
-      'Mechanical: spools wind cable that runs through plastic tubing to cuffs on the upper arm and forearm.',
-    ],
-    approach: [
-      {
-        title: 'Measurement model',
-        body: 'Encoder counts give spool rotation and cable travel. Near one arm position, cable travel maps almost linearly to elbow angle, though that factor changes as the arm moves.',
-        equations: ['ΔL = 2π·r_s·Δc / N_enc      v_c ≈ ΔL/Δt', 'Δθ ≈ k_θ·ΔL'],
-      },
-      {
-        title: 'Gray-box identification',
-        body: 'Small PWM commands did not move the motor at all, so the model removes a deadband of about 90 PWM counts. With a constant motor gain, cable velocity integrates into displacement, giving an integrator plant.',
-        equations: ['u_eff = u − u_dead,   u_dead ≈ 90 PWM', 'G(s) = Θ(s)/U_eff(s) = K_m·k_θ / s'],
-      },
-      {
-        title: 'PI tuning by pole placement',
-        body: 'Closing a PI loop around the integrator plant gives a second-order system. Matching its denominator to a target damping and natural frequency gives starting gains, which still have to be tested on hardware.',
-        equations: ['T(s) = (aK_p·s + aK_i) / (s² + aK_p·s + aK_i),   a = K_m·k_θ', 'K_p = 2ζω_n / a      K_i = ω_n² / a'],
-      },
-      {
-        title: 'PI + velocity feedback',
-        body: 'The final controller adds an inner velocity loop. Clamping the velocity command stopped it overreacting to noisy readings, and limiting fast direction changes stopped PWM from slamming between positive and negative.',
-        equations: ['u_v = K_v·(θ̇_d − θ̇_m),   −1.5 ≤ u_v ≤ 1.5', 'u = u_PI + u_v'],
-      },
-    ],
-    results: [
-      { label: 'Tracking MAE', value: '1.52° → 1.37°', note: 'Before / after velocity and direction-change limits (research slides).' },
-      { label: 'Repeated motion', value: 'Tracked with lag', note: 'Arm followed the desired repeated motion with some delay.' },
-    ],
-    lessons: [
-      'One linear G(s) cannot describe the whole system: gravity and arm position change the plant, and the model ignored motor acceleration, delay and settling.',
-      'The identification data came from a bar-linkage test rig, not a person, and there was not enough of it. Next: more data, better IMU filtering (Kalman filter), BLDC motors, and adaptive control.',
-    ],
-    gallery: [
-      { type: 'image', src: 'media/projects/exoskeleton/tracking-trace.jpg', alt: 'Plot of desired and measured elbow angle over two minutes of repeated motion', caption: 'Desired vs. measured angle during repeated motion' },
-      { type: 'image', src: 'media/projects/exoskeleton/step-response.png', alt: 'Target and measured elbow angle for a 90 degree step', caption: 'Tracking a 90° step: target (red) vs. measured (blue)' },
-      { type: 'image', src: 'media/projects/exoskeleton/cable-angle-fit.png', alt: 'Measured elbow angle against cable displacement with a linear fit', caption: 'Identified cable-to-angle relationship' },
-      { type: 'image', src: 'media/projects/exoskeleton/testing.jpg', alt: 'Bench testing the exoskeleton in the lab', caption: 'Bench testing' },
-    ],
-    links: [],
-    assetSlots: ['System block diagram', 'Trial video'],
   },
 ];
 
