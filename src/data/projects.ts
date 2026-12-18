@@ -5,9 +5,8 @@
 // put its images in public/media/projects/<slug>/. No layout code
 // needs to change. Order here = order on the site.
 //
-// Content revised against the December 2026 technical portfolio,
-// WEARLab research slides, latest Torev technical report, and
-// FridgeBot final report. Calculated resolution is not measured accuracy.
+// All facts below come from Chris's technical portfolio report
+// (December 2026) and the exoskeleton research slides.
 // ─────────────────────────────────────────────────────────────
 import type { Project } from './types';
 
@@ -16,72 +15,69 @@ export const projects: Project[] = [
   {
     slug: 'exoskeleton',
     number: '01',
-    title: 'Cable-Driven Exoskeleton',
+    title: 'Exoskeleton Control Research',
     kicker: 'Rehabilitation robotics · WEARLab',
     period: 'Summer 2026 · 10 weeks',
-    context: 'WEARLab, University of Virginia · advised by Prof. Sarah Sun',
+    context: 'WEARLab, University of Virginia · advised by Professor Sun',
     team: 'Research project',
     summary:
-      'Developed and evaluated feedback control for a wearable cable-driven elbow exoskeleton, combining sensor feedback, embedded programming, and experimental system identification.',
+      'Feedback control and system identification for a wearable, cable-driven elbow exoskeleton that tracks a desired bending motion using IMU feedback.',
     overview:
-      'This research explored a wearable exoskeleton designed to assist elbow motion during rehabilitation. A cable-driven mechanism transfers motor motion to the arm without placing the actuator directly at the elbow. Inertial measurement units (IMUs) estimate the joint angle, while a Teensy 4.1 executes the feedback controller. The prototype demonstrated controlled motion in one degree of freedom during laboratory testing.',
+      'A wearable one-degree-of-freedom elbow exoskeleton for rehabilitation. Motors in a back-mounted box wind cables that run to cuffs on the arm, so no heavy actuator sits at the joint. IMUs measure the elbow angle and a Teensy 4.1 closes the loop.',
     heroImage: {
       type: 'image',
       src: 'media/projects/exoskeleton/hero.jpg',
       alt: 'The exoskeleton worn from the side and front, next to a CAD render of the three-motor actuator box',
     },
     visual: 'control-response',
-    technologies: ['PI/PID control', 'Motor control', 'IMU sensing', 'System identification', 'MATLAB', 'Embedded systems', 'Mechanical Design'  , 'Rehabilitation robotics'],
+    technologies: ['PID control', 'Motor control', 'IMU sensing', 'System identification', 'MATLAB', 'Embedded systems', 'Cable-driven actuation', 'Rehabilitation robotics'],
     contribution: [
-      'Developed and tuned an embedded feedback controller for elbow-angle tracking on the Teensy 4.1.',
-      'Collected experimental motor and elbow-angle data and used MATLAB to identify a simplified dynamic model.',
-      'Integrated BNO055 IMUs, motor encoders, and DC motor drivers for real-time sensing and actuation.',
-      'Evaluated tracking performance and introduced velocity-feedback and direction-change limits to reduce sensitivity to noisy measurements and abrupt commands.',
+      'Developed and tuned the feedback controller on the Teensy 4.1.',
+      'Collected motor and angle data and modeled the motor response in MATLAB.',
+      'Worked with BNO055 IMUs, DC gearmotors with quadrature encoders, and PWM motor drivers.',
+      'Tested the effect of direction changes and noisy velocity measurements, and added limits to handle them.',
     ],
     challenge:
-      'The main challenge was achieving consistent elbow-angle tracking despite friction, cable routing, sensor noise, and changes in arm position and load. A controller tuned under one set of conditions may behave differently under another, leading to the use of experimental modeling and feedback control.',
+      'Rehab devices tend to be bulky, mechanically complex and hard to make portable. Cable drive moves the motor off the joint, but friction, cable routing, arm position and changing human loads all change how a motor command moves the arm. Hand-tuned gains worked for one person and not the next.',
     systemDesign: [
       'Hardware: Teensy 4.1, BNO055 IMUs, DRV8871 motor drivers, three 270:1 12 V DC gearmotors with quadrature encoders.',
-      'Mechanical architecture: motor-driven spools route cables through flexible tubing to the arm, transferring actuator motion to the elbow.',
+      'Mechanical: spools wind cable that runs through plastic tubing to cuffs on the upper arm and forearm.',
     ],
     approach: [
       {
         title: 'Measurement model',
-        body: 'Encoder counts estimate spool rotation and cable displacement. A locally linear relationship between cable displacement and elbow angle was fitted from experimental data. This approximation assumes a fixed effective spool radius and is valid only over the tested range.',
-        equations: ['ΔL = 2π·r_s·Δc / N_enc      v_c ≈ ΔL/Δt      (N_enc: counts per spool revolution)', 'Δθ ≈ k_θ·ΔL'],
+        body: 'Encoder counts give spool rotation and cable travel. Near one arm position, cable travel maps almost linearly to elbow angle, though that factor changes as the arm moves.',
+        equations: ['\\Delta L = \\frac{2\\pi r_s \\, \\Delta c}{N_{\\mathrm{enc}}} \\qquad v_c \\approx \\frac{\\Delta L}{\\Delta t}', '\\Delta\\theta \\approx k_\\theta \\, \\Delta L'],
       },
       {
         title: 'Gray-box identification',
-        body: 'Experimental tests revealed a motor deadband of approximately 90 PWM counts. A simplified gray-box model represents cable velocity as proportional to the effective motor command outside this deadband. Integrating velocity gives cable displacement, which is related to elbow angle through the identified local geometric gain.',
-        equations: ['u_eff = sgn(u)·max(|u| − u_dead, 0),   u_dead ≈ 90 PWM counts', 'G(s) = Θ(s)/U_eff(s) = K_m·k_θ / s'],
+        body: 'Small PWM commands did not move the motor at all, so the model removes a deadband of about 90 PWM counts. With a constant motor gain, cable velocity integrates into displacement, giving an integrator plant.',
+        equations: ['u_{\\mathrm{eff}} = u - u_{\\mathrm{dead}}, \\qquad u_{\\mathrm{dead}} \\approx 90 \\text{ PWM}', 'G(s) = \\frac{\\Theta(s)}{U_{\\mathrm{eff}}(s)} = \\frac{K_m k_\\theta}{s}'],
       },
       {
         title: 'PI tuning by pole placement',
-        body: 'For the simplified integrator model with unity negative feedback, a PI controller produces a second-order closed-loop transfer function. Matching the characteristic polynomial to a desired damping ratio and natural frequency gives initial controller gains for experimental tuning.',
-        equations: ['T(s) = (aK_p·s + aK_i) / (s² + aK_p·s + aK_i),   a = K_m·k_θ', 'K_p = 2ζω_n / a      K_i = ω_n² / a'],
+        body: 'Closing a PI loop around the integrator plant gives a second-order system. Matching its denominator to a target damping and natural frequency gives starting gains, which still have to be tested on hardware.',
+        equations: ['T(s) = \\frac{a K_p s + a K_i}{s^2 + a K_p s + a K_i}, \\qquad a = K_m k_\\theta', 'K_p = \\frac{2 \\zeta \\omega_n}{a} \\qquad K_i = \\frac{\\omega_n^2}{a}'],
       },
       {
-        title: 'PI control with velocity feedback',
-        body: 'The controller also uses angular-velocity feedback to supplement the PI angle controller. Limiting the velocity-feedback contribution and rapid changes in motor direction helps reduce sensitivity to noisy measurements and abrupt command reversals.',
-        equations: ['u_v = K_v·(θ̇_d − θ̇_m)      (subject to configured limits)', 'u = u_PI + u_v'],
+        title: 'PI + velocity feedback',
+        body: 'The final controller adds an inner velocity loop. Clamping the velocity command stopped it overreacting to noisy readings, and limiting fast direction changes stopped PWM from slamming between positive and negative.',
+        equations: ['u_v = K_v \\left( \\dot{\\theta}_d - \\dot{\\theta}_m \\right), \\qquad -1.5 \\le u_v \\le 1.5', 'u = u_{\\mathrm{PI}} + u_v'],
       },
     ],
     results: [
-      { label: 'Tracking error', value: 'Improved', note: 'Research trials showed reduced mean absolute tracking error after introducing velocity and direction-change limits.' },
-      { label: 'Repeated angle tracking', value: 'Demonstrated', note: 'The prototype tracked repeated elbow motion in laboratory trials, with visible response lag.' },
+      { label: 'Tracking MAE', value: '1.52° → 1.37°', note: 'Before / after velocity and direction-change limits (research slides).' },
+      { label: 'Repeated motion', value: 'Tracked with lag', note: 'Arm followed the desired repeated motion with some delay.' },
     ],
     lessons: [
-      'A single linear model could not fully capture changes in loading, arm position, and gravity. The simplified model also neglected actuator acceleration, response delay, and settling dynamics.',
-      'The identification data were collected using a bar-linkage test rig rather than a human subject. Future work includes collecting more data under controlled load conditions, improving IMU filtering, refining the dynamic model, and exploring adaptive control and alternative actuators. These improvements have not yet been validated.',
+      'One linear G(s) cannot describe the whole system: gravity and arm position change the plant, and the model ignored motor acceleration, delay and settling.',
+      'The identification data came from a bar-linkage test rig, not a person, and there was not enough of it. Next: more data, better IMU filtering (Kalman filter), BLDC motors, and adaptive control.',
     ],
     gallery: [
-      { type: 'image', src: 'media/projects/exoskeleton/tracking-trace.jpg', alt: 'Plot of desired and measured elbow angle over two minutes of repeated motion', caption: 'Desired vs. measured angle during repeated motion' },
-      { type: 'image', src: 'media/projects/exoskeleton/step-response.png', alt: 'Target and measured elbow angle for a 90 degree step', caption: 'Tracking a 90° step: target (red) vs. measured (blue)' },
-      { type: 'image', src: 'media/projects/exoskeleton/cable-angle-fit.png', alt: 'Measured elbow angle against cable displacement with a linear fit', caption: 'Identified cable-to-angle relationship' },
-      { type: 'image', src: 'media/projects/exoskeleton/testing.jpg', alt: 'Bench testing the exoskeleton in the lab', caption: 'Bench testing' },
+      { type: 'video', src: 'media/projects/exoskeleton/lab-trial.mp4', poster: 'media/projects/exoskeleton/lab-trial-poster.jpg', alt: 'Chris wearing the cable-driven elbow exoskeleton, bending and extending the elbow while holding a bottle', caption: 'Lab trial: repeated elbow flexion while wearing the exoskeleton' },
     ],
     links: [],
-    assetSlots: ['System block diagram', 'Trial video'],
+    assetSlots: ['System block diagram'],
   },
 
   // ── 02 ─────────────────────────────────────────────────────
@@ -96,9 +92,9 @@ export const projects: Project[] = [
     context: 'ME senior design, sponsored by Torev Motors · advised by Prof. Gavin Garner',
     team: 'Team of 5 · with I. Henley, A. Wittman, U. Adhikari and N. R. Lau',
     summary:
-      'An automated three-axis positioning system for measuring the magnetic field around an axial-flux motor electromagnet, with an emphasis on near-surface measurements and comparison with finite element analysis (FEA).',
+      'An automated rig that moves a three-axis teslameter around an axial-flux motor electromagnet in cylindrical coordinates, so measured fields can be compared with the sponsor’s FEA, especially in the first 2 mm above the coil.',
     overview:
-      'Torev Motors is developing axial-flux motors that use electromagnets in place of conventional permanent magnets. To support experimental comparison with its FEA predictions, our team designed and built a cylindrical-coordinate positioning system that moves a SENIS 3MS1 three-axis teslameter around a stationary electromagnet. The team also developed TeslaMap, a Python application for scan planning, magnetic field acquisition, data storage, and visualization.',
+      'Torev Motors builds axial-flux motors that use an array of electromagnets instead of permanent magnets, and predicts each coil’s field with finite element analysis. They had no way to measure the real field around a physical prototype. Our team designed, built and demonstrated a three-axis positioning system that carries a SENIS 3MS1 teslameter around a stationary electromagnet, plus TeslaMap, a Python application that runs the scan, logs B-field vectors at each point, and visualizes the field.',
     heroImage: {
       type: 'image',
       src: 'media/projects/torev/hero.jpg',
@@ -107,74 +103,80 @@ export const projects: Project[] = [
     visual: 'motor-scan',
     technologies: ['Mechanical design', 'SolidWorks', 'ESP32', 'Stepper motors', 'A4988 / TB6612FNG drivers', 'Inductive proximity sensors', 'Precision positioning', 'Python (TeslaMap)', 'Magnetic field measurement', 'Cylindrical coordinates'],
     contribution: [
-      'Developed motor-control commands and homing logic for the rotary, radial, and vertical axes.',
-      'Derived actuator conversion equations linking commanded angular and linear displacements to stepper increments and encoder counts, with particular attention to the fine vertical actuator.',
-      'Contributed to motion-system design, integration, and experimental evaluation of positioning repeatability using dial-indicator measurements.',
+      'Motor control and automatic homing for the motion axes.',
+      'Derived the relationships that turn desired distances and angles into motor commands for each axis, especially the fine Z axis.',
+      'Worked on the method for controlling and testing the motion axes.',
     ],
     challenge:
-      'The project targeted 100 µm positioning performance within a $2,000 budget. Near-surface measurement within the first 2 mm above the electromagnet was a priority because field measurements can vary substantially with probe location. Mechanical backlash, structural deflection, alignment, and homing repeatability were important factors in the achievable positioning performance.',
+      'Position a probe at known points around a coil to a 100 µm target, set by our faculty advisor, on a $2,000 budget built largely from 3D-printed PLA. The hardest region is the first 2 mm above the coil face, where the field is strongest and changes fastest, so small height errors change the reading. Backlash, flexible printed parts and homing all add error, and angular error grows with radius.',
     systemDesign: [
-      'The team selected a cylindrical-coordinate architecture (r, θ, z) to match the electromagnet geometry and planned sampling region. A NEMA 23 stepper motor with a 50:1 planetary gearbox rotates the horizontal rail through a nominal 68° sweep. An adjustable V-wheel assembly and curved guide support the outer end of the rail and help maintain alignment.',
-      'A NEMA 11 stepper motor drives a lead-screw stage with approximately 214 mm of usable radial travel after limit-switch installation. A modified outside micrometer, driven by a nominal 1000:1 DC gearmotor with an encoder, provides fine vertical motion along a guide rod. The nominal vertical stroke is 50.8 mm.',
-      'An ESP32 controls the stepper motors through A4988 drivers and the vertical DC motor through a TB6612FNG driver. SN04 inductive proximity sensors establish homing references and travel limits. The team assembled the electronics on perfboard and designed a corresponding PCB in KiCad.',
+      'A cylindrical (r, θ, z) design replaced an early CoreXY gantry: it matched the geometry of Torev’s motor and FEA and avoided belt compliance. A NEMA 23 stepper with a 50:1 planetary gearbox sweeps the rail through 68°; a V-wheel with eccentric nuts rides a curved guide to support the rail’s outer end and level it (to 0.0° on a digital level).',
+      'A NEMA 11 stepper drives a lead-screw stage for 214 mm of radial travel between limit switches. For Z, a precision outside micrometer was stripped of its frame and driven by a 1000:1 gearmotor with an encoder, giving a 50.8 mm stroke along a hardened guide rod.',
+      'An ESP32 runs the axes through A4988 stepper drivers (¼-step rotary, ½-step radial) and a TB6612FNG DC motor driver, with SN04 inductive proximity sensors for homing and limits, on 20 V, 11.5 V and 5 V rails from buck converters. The circuit was built on perfboard with a matching KiCad PCB designed.',
     ],
     approach: [
       {
-        title: 'Cylindrical coordinates',
-        body: 'The rotary and radial axes position the probe in a horizontal plane. Repeating this sampling process at multiple vertical positions produces spatially referenced measurements for reconstructing a three-dimensional magnetic field. The coordinates are referenced to the rotary pivot.',
-        equations: ['p(r, θ, z) = [ r·cos θ,  r·sin θ,  z ]ᵀ'],
+        title: 'Cylindrical-coordinate positioning',
+        body: 'The rotary and radial axes control the horizontal probe position, while the vertical axis controls its height. The coordinate origin is at the rotary pivot, r is the distance from that pivot, θ is the rail angle, and z is the vertical coordinate. The ideal forward-kinematic model converts those three coordinates into Cartesian position. A measured or calibrated coordinate transformation from the pivot frame to the electromagnet frame is needed for point-by-point comparison with the simulation.',
+        equations: [
+          'x = r \\cos\\theta, \\qquad y = r \\sin\\theta',
+          'p(r, \\theta, z) = \\begin{bmatrix} x \\\\ y \\\\ z \\end{bmatrix} = \\begin{bmatrix} r \\cos\\theta \\\\ r \\sin\\theta \\\\ z \\end{bmatrix}',
+        ],
       },
       {
         title: 'Rotary axis',
-        body: 'A stepper motor with a 1.8° full-step angle, quarter-step configuration, and 50:1 reduction provides a nominal angular increment of 0.009°. At a radius of 200 mm, this corresponds to approximately 31 µm of tangential motion. Iterative transmission designs led to the selection of a commercial planetary gearbox. Actual positioning is affected by backlash and structural alignment.',
-        equations: ['Δθ = 1.8° / (4 · 50) = 0.009° per step', 'Δs_t = r·Δθ_rad = 200 mm × (0.009π/180) ≈ 31.4 µm'],
+        body: 'A 1.8° motor at ¼-stepping through a 50:1 gearbox gives 0.009° per step, about 31 µm along the arc at a 200 mm radius. The design went through a TPU harmonic drive (too compliant) and a printed cycloidal drive (binding) before a commercial planetary gearbox; a keyed hub, a preload spring and one-direction angular indexing reduce the remaining backlash.',
+        equations: ['\\Delta\\theta = \\frac{1.8\\circ}{4 \\cdot 50} = 0.009\\circ \\text{ per step}', '\\Delta s_t = r \\, \\Delta\\theta \\approx 200 \\text{ mm} \\times 0.009\\circ \\approx 31 \\text{ µm}'],
       },
       {
         title: 'Radial axis',
-        body: 'The radial lead screw requires six motor revolutions per millimeter of travel. With a 200-step motor configured for half-stepping, the theoretical radial increment is approximately 0.417 µm per commanded step.',
-        equations: ['Δr = 1 / (6 · 200 · 2) mm ≈ 0.417 µm'],
+        body: 'The lead screw needs six motor turns per millimeter; with half-stepping that is about 0.42 µm per step.',
+        equations: ['\\Delta r = \\frac{1}{6 \\cdot 200 \\cdot 2} \\text{ mm} \\approx 0.417 \\text{ µm}'],
       },
       {
         title: 'Vertical (Z) axis',
-        body: 'Using the updated 28-count-per-motor-revolution encoder specification, a nominal 1000:1 gearbox ratio, and an assumed micrometer lead of 0.5 mm per revolution gives a nominal conversion of about 18 nm per encoder count. This is an ideal encoder-based increment, not demonstrated probe resolution or accuracy. Backlash, alignment, structural deflection, and the actual screw lead must be evaluated experimentally.',
-        equations: ['N_z = 28 × 1000 = 28 000 counts/output rev', 'Δz = 0.5 mm / 28 000 ≈ 0.018 µm per count'],
+        body: 'The 28 CPR encoder through the 1000:1 gearbox gives 28,000 counts per output turn, on a 0.5 mm micrometer lead: about 18 nm per count. This is a theoretical resolution; backlash, alignment and PLA compliance limit real accuracy, and a bent gearmotor shaft that caused ~1.3 mm of probe wobble had to be replaced.',
+        equations: ['N_z = 28 \\times 1000 = 28\\,000 \\text{ counts/rev}', '\\Delta z = \\frac{0.5 \\text{ mm}}{28\\,000} \\approx 0.018 \\text{ µm per count}'],
       },
       {
         title: 'Field acquisition (TeslaMap)',
-        body: 'TeslaMap communicates with the teslameter and ESP32 over serial connections to coordinate probe movement, record magnetic flux density components, and visualize measurements. Background-field correction can use coil-off subtraction or half the difference between equal and opposite coil-current measurements, assuming a stable background field and an approximately antisymmetric coil response.',
-        equations: ['B_coil = B_on − B_off', 'B_coil ≈ (B₊ − B₋) / 2'],
+        body: 'TeslaMap communicates with the teslameter and ESP32 over serial connections to coordinate movement, record the three magnetic flux density components, and visualize measurements. The field magnitude is the Euclidean norm of the measured vector; the magnitude is independent of axis orientation for an orthonormal frame. Background-field correction can use coil-off subtraction or half the difference between equal and opposite coil-current measurements, provided the background is stable and the coil response is approximately antisymmetric. The component measurements must be expressed in a common coordinate frame.',
+        equations: [
+          'B = \\begin{bmatrix} B_x \\\\ B_y \\\\ B_z \\end{bmatrix}',
+          '|B| = \\sqrt{B_x^2 + B_y^2 + B_z^2}',
+          'B_{\\mathrm{coil}} = B_{\\mathrm{on}} - B_{\\mathrm{off}}',
+          'B_{\\mathrm{coil}} \\approx \\frac{B_{+} - B_{-}}{2}',
+        ],
       },
       {
         title: 'Return repeatability test',
-        body: 'A dial indicator records a reference position before movement and again after the axis returns. The difference measures return-position error at the indicator contact point, rather than absolute probe-tip positioning accuracy.',
-        equations: ['e_i = x_f,i − x_0,i', 'MAE = (1/n)·Σ|e_i|      RMSE = √((1/n)·Σe_i²)'],
+        body: 'A dial indicator records the axis position; the axis sweeps its full range to the limit switch and returns; the difference is the return-position error.',
+        equations: ['e_i = x_{f,i} - x_{0,i}', '\\mathrm{MAE} = \\frac{1}{n} \\sum_{i} |e_i| \\qquad \\mathrm{RMSE} = \\sqrt{\\frac{1}{n} \\sum_{i} e_i^2}'],
       },
     ],
     results: [
-      { label: 'Radial return error', value: '26.2 µm MAE', note: 'Maximum error: 48.3 µm; RMSE: 32.2 µm. All three recorded trials met the 100 µm return-position target.' },
-      { label: 'Rotary return error', value: '93.1 µm MAE', note: 'Maximum error: 177.8 µm; RMSE: 110.1 µm. Five trials met the 100 µm target; the rotary axis did not consistently meet it.' },
-      { label: 'Field acquisition', value: 'Demonstrated', note: 'Three-component magnetic field data were acquired, stored, and visualized in TeslaMap. Full-volume verification remains pending.' },
-      { label: 'Z resolution', value: '≈ 18 nm/count (nominal)', note: 'Calculated from nominal gearing, encoder counts, and screw lead. Vertical probe accuracy and repeatability remain unverified.' },
+      { label: 'Radial return error', value: '26.2 µm MAE', note: 'Max 48.3 µm, RMSE 32.2 µm; all 3 recorded trials within 100 µm.' },
+      { label: 'Rotary return error', value: '93.1 µm MAE', note: 'Max 177.8 µm, RMSE 110.1 µm; 5 of 10 trials within 100 µm.' },
+      { label: 'Field acquisition', value: 'Demonstrated', note: 'Three-axis field data acquired, saved and visualized in TeslaMap.' },
+      { label: 'Z resolution', value: '≈ 18 nm / count', note: 'Theoretical; Z accuracy and repeatability not yet measured.' },
     ],
     status: {
       label: 'Status',
-      value: 'The team completed the prototype assembly, integrated motion control, and demonstrated magnetic field acquisition and visualization. Comprehensive probe-tip accuracy, vertical-axis repeatability, full-volume mapping, and quantitative comparison against Torev’s FEA (5% agreement target under matching test conditions) remain to be verified.',
+      value: 'Mechanical assembly, electronics and the field dataset with visualization are complete. Probe-tip accuracy across all three axes and the point-by-point comparison with Torev’s FEA (±5% target) remain to be done. Repeatability was measured at the dial-indicator contact point, not at the probe tip.',
     },
     lessons: [
-      'Theoretical actuator increments do not establish positioning accuracy. Backlash, manufacturing tolerances, structural deflection, and assembly alignment affect the actual probe position.',
-      'A given angular error produces a larger tangential displacement at larger radii. The rotary mechanism demonstrated higher return-position errors than the radial mechanism in the recorded tests.',
-      'Control software can help compensate for repeatable mechanical errors, but reliable physical references and experimentally characterized mechanisms are necessary for precision positioning.',
+      'Step size is not accuracy: every axis resolves far below 100 µm on paper, but backlash, PLA compliance, tolerances and alignment set the real precision.',
+      'Angular error grows with distance from the pivot, which is why the rotary axis struggled more than the radial one.',
+      'Firmware can correct predictable errors (one-direction indexing, datum placement), but only if the mechanism behaves consistently.',
     ],
     gallery: [
-      { type: 'image', src: 'media/projects/torev/field-map.jpg', alt: 'Heat map of measured field magnitude in a horizontal plane above the coil with sample points', caption: 'Measured |B| in a horizontal plane above the coil face (TeslaMap)' },
-      { type: 'image', src: 'media/projects/torev/teslamap-gui.jpg', alt: 'TeslaMap application window with scan settings and a 3D view of the coil', caption: 'TeslaMap: scan planning, acquisition and 3D visualization' },
-      { type: 'image', src: 'media/projects/torev/design-evolution.jpg', alt: 'CoreXY gantry concept, harmonic-drive rotary concept, and the final cylindrical system', caption: 'Design evolution: CoreXY gantry → harmonic-drive column → final cylindrical system' },
-      { type: 'image', src: 'media/projects/torev/vertical-actuator.jpg', alt: 'CAD of the vertical actuator with gearmotor, modified micrometer and guide rod', caption: 'Z actuator: 1000:1 gearmotor driving a modified micrometer' },
-      { type: 'image', src: 'media/projects/torev/return-error.png', alt: 'Bar charts of absolute return error per trial for the tangential and radial axes with a 100 µm reference line', caption: 'Return-position error per trial (100 µm target)' },
-      { type: 'image', src: 'media/projects/torev/pcb.jpg', alt: 'KiCad PCB layout of the motion control board', caption: 'KiCad PCB layout for the motion controller' },
+      { type: 'video', src: 'media/projects/torev/acquisition.mp4', poster: 'media/projects/torev/acquisition-poster.jpg', alt: 'The probe arm lowering the teslameter probe over the copper electromagnet coil', caption: 'Field acquisition: the probe positioned above the electromagnet' },
+      { type: 'video', src: 'media/projects/torev/z-actuator.mp4', poster: 'media/projects/torev/z-actuator-poster.jpg', alt: 'The vertical stage: a gearmotor turning the modified micrometer to raise and lower the probe', caption: 'Z actuator: the gearmotor turning the modified micrometer' },
+      { type: 'image', src: 'media/projects/torev/system.jpg', alt: 'The assembled field mapping system on a workbench: blue rotary frame, radial rail, vertical probe stage over the coil, and the control box', caption: 'The assembled system with its control box' },
+      { type: 'image', src: 'media/projects/torev/electronics.jpg', alt: 'Perfboard with an ESP32, stepper and DC motor drivers, and buck converters', caption: 'Motion-control electronics: ESP32, motor drivers and buck converters' },
     ],
     links: [],
-    assetSlots: ['Photos of the built system', 'FEA comparison plots'],
+    assetSlots: ['FEA comparison plots'],
   },
 
   // ── 03 ─────────────────────────────────────────────────────
@@ -187,73 +189,76 @@ export const projects: Project[] = [
     context: 'Autonomous Mobile Robots, University of Virginia',
     team: 'Team of 4 · with I. Guillen, R. Wen and R. Bouallegui',
     summary:
-      'An assistive mobile robot prototype that follows a user and responds to hand gestures by traveling to a selected waypoint and returning to its starting position.',
+      'A TurtleBot 4 that follows its user, reads hand gestures, and drives to a chosen waypoint and back, built to help people with limited mobility retrieve household items.',
     overview:
-      'PARR (Personal Autonomous Robot Receiver) explores hands-free control of an assistive mobile robot for people with limited mobility. Using a TurtleBot 4 and ROS 2 Humble, the team combined camera-based user following, gesture recognition, waypoint control, and LiDAR-based obstacle monitoring. A recognized gesture initiates a waypoint-and-return behavior. Physical item retrieval was outside the demonstrated functionality.',
+      'PARR (Personal Autonomous Robot Receiver) combines camera-based following, hand-gesture commands and LiDAR safety supervision on a TurtleBot 4 running ROS 2. The robot follows a marker the user carries, and when the user signals with one or two fingers it records its pose, drives to the selected waypoint, holds, and returns.',
     heroImage: {
       type: 'image',
       src: 'media/projects/parr/hero.jpg',
       alt: 'The TurtleBot 4 following a person holding a yellow ball in the lab, and a waypoint test',
     },
     visual: 'navigation',
-    technologies: ['ROS 2 Humble', 'C++', 'Python', 'OpenCV', 'MediaPipe', 'LiDAR', 'Nav2', 'SLAM', 'Odometry', 'Feedback control'],
+    showHeroPhoto: false,
+    technologies: ['ROS 2', 'C++', 'Python', 'OpenCV', 'MediaPipe', 'LiDAR', 'Nav2', 'SLAM', 'Odometry', 'Feedback control'],
     contribution: [
-      'Generated and saved an occupancy map of the indoor test environment using SLAM.',
-      'Configured and evaluated localization and Nav2 navigation between predefined locations.',
-      'Tested map-based navigation separately to isolate localization, planning, and mission-control behavior.',
-      'Contributed to subsystem integration and testing of user following, gesture-triggered waypoint travel, and return behavior.',
+      'Built and saved an indoor map of the test space (SLAM).',
+      'Worked on localization and on Nav2 navigation between predefined locations.',
+      'Tested map-based navigation separately from the gesture mission so each could be debugged on its own.',
+      'Helped integrate the subsystems into the full follow → gesture → waypoint → return mission.',
     ],
     challenge:
-      'The goal was to allow a user to direct the robot without a phone or screen while maintaining reliable following and waypoint travel in an indoor environment. Camera placement limited face detection, so the team used a visible handheld marker for more consistent tracking. Obstacle monitoring was included to reduce collision risk.',
+      'The robot has to find and follow one specific person, understand a simple command without a phone or screen, drive somewhere useful, and come back, all while never driving into people or furniture. The camera sits low on the base, which made face tracking unreliable from the start.',
     systemDesign: [
-      'The TurtleBot 4 platform uses camera and LiDAR data. Python ROS 2 nodes process visual input using OpenCV and MediaPipe, while C++ nodes manage motion control and mission behavior.',
-      'A LiDAR-based safety node monitors obstacle distances and filters velocity commands before they are sent to the robot. This provides an additional safety layer but does not guarantee collision-free operation.',
+      'A TurtleBot 4 base carries an OAK-D camera and a LiDAR. Python ROS 2 nodes handle perception with OpenCV and MediaPipe. C++ nodes run the mission logic and velocity control.',
+      'Every velocity command passes through a LiDAR safety layer before it reaches the base, so perception or mission bugs cannot override collision checks.',
     ],
     approach: [
       {
         title: 'Yellow ball detection',
-        body: 'A yellow tennis ball serves as a visual marker. OpenCV converts each image to HSV color space and segments candidate yellow regions. Contour area, circularity, and fill criteria help distinguish the marker from other objects, and an enclosing circle estimates its position and apparent size.',
-        equations: ['C = 4πA / P²      (A: contour area, P: perimeter)'],
+        body: 'The user carries a yellow tennis ball as a marker. Each frame is converted to HSV, yellow regions are thresholded, and small noise is removed. A contour counts as the ball only if it passes area, circularity and fill checks. The smallest enclosing circle gives the ball center and radius.',
+        equations: ['C = \\frac{4 \\pi A}{P^2} \\qquad \\text{(1 for a perfect circle)}', '\\text{area} \\ge 40 \\text{ px}^2 \\qquad C \\ge 0.60 \\qquad \\text{fill} \\ge 0.62'],
       },
       {
         title: 'Camera-based distance estimate',
-        body: 'Using the known physical diameter of the ball and its apparent diameter in the image, the pinhole camera model estimates distance along the optical axis. Calibration is important because lens effects, detection error, and changes in apparent size affect the estimate.',
-        equations: ['d ≈ f_x · D / d_px'],
+        body: 'With a known ball diameter D, the pinhole camera model relates apparent size to distance. Small pixel errors grow with range, so the estimate needs calibration before it can be trusted far away.',
+        equations: ['d \\approx \\frac{f_x \\, D}{d_{\\mathrm{px}}}'],
       },
       {
         title: 'Following controller',
-        body: 'A proportional controller uses horizontal image error to turn toward the marker and estimated distance error to regulate forward motion. The velocity commands are limited and passed through obstacle-monitoring logic before reaching the robot.',
-        equations: ['e_x = (c_x − x_b) / c_x', 'ω = K_ω · e_x        v = K_v · (d − d_stop)'],
+        body: 'A proportional controller turns toward the ball and regulates following distance. Forward speed drops when the ball is far from image center, and speed limits and safety checks are applied after the controller.',
+        equations: ['e_x = \\frac{c_x - x_b}{c_x}', '\\omega = K_\\omega \\, e_x \\qquad v = K_v \\left( d - d_{\\mathrm{stop}} \\right)'],
       },
       {
         title: 'Gesture commands and waypoint control',
-        body: 'MediaPipe identifies hand landmarks that are classified into predefined gesture commands. When a valid command is detected, the robot records its initial pose and switches from following to waypoint control. A relative goal can be transformed into the odometry frame, and the controller uses distance and heading errors to guide motion toward the goal.',
+        body: 'The user points one finger down to send the robot to waypoint 1, or two fingers for waypoint 2. MediaPipe tracks the hand, and a command only counts once three confident camera frames agree, so a stray hand movement does not trigger it. The robot then stops following and remembers where it is and which way it is facing. Each waypoint is defined relative to the robot (a set distance ahead and to the side), so the robot turns it into a fixed spot on its own map. To get there, it keeps checking two things: how far away the goal is, and how much it needs to turn to face it. It turns to shrink the heading error and drives forward to close the distance.',
         equations: [
-          '[x_g, y_g] = [x₀, y₀] + R(ψ₀) · [dx, dy]',
-          'ρ = √((x_g − x)² + (y_g − y)²)',
-          'e_ψ = wrap(atan2(y_g − y, x_g − x) − ψ)',
+          '\\text{goal} = \\text{starting position} + \\text{waypoint offset rotated by the starting heading}',
+          '\\text{distance to goal:} \\quad \\rho = \\sqrt{(x_g - x)^2 + (y_g - y)^2}',
+          '\\text{heading error:} \\quad e_\\psi = \\text{direction to goal} - \\text{current heading}',
         ],
       },
     ],
     results: [
-      { label: 'Ball following', value: '≈ 1.2 m', note: 'Approximate reliable marker-detection range in the tested setup; not a calibrated distance-accuracy specification.' },
-      { label: 'Gesture mission', value: 'Demonstrated', note: 'The gesture-triggered waypoint-and-return behavior was demonstrated, including a three-second dwell.' },
-      { label: 'Obstacle monitoring', value: 'Implemented', note: 'LiDAR-based velocity filtering reduced motion or requested a stop when obstacles were detected within configured limits.' },
+      { label: 'Ball following', value: '≈ 1.2 m', note: 'Detectable range in the tested setup.' },
+      { label: 'Gesture mission', value: 'Demonstrated', note: 'Waypoint reached, 3 s hold, return.' },
+      { label: 'Safety: slow', value: '0.70 m', note: 'Forward speed reduced for obstacles ahead.' },
+      { label: 'Safety: stop', value: '0.40 m', note: 'Stop for obstacles in any direction.' },
     ],
     // EDIT ME when Nav2 integration is final.
     status: {
       label: 'Nav2 integration',
-      value: 'An indoor map was generated and Nav2 navigation was evaluated separately. Full integration of map-based navigation with the gesture-triggered mission was not completed in the documented demonstration.',
+      value: 'Map saved and Nav2 tested separately. Connecting map-based navigation to the full gesture mission is still in progress.',
     },
     lessons: [
-      'Small variations in the estimated pose can interrupt waypoint dwell logic. Goal tolerances, stable state transitions, and checks for outdated position estimates are important for reliable mission control.',
-      'Selecting a recognizable visual marker helped address the limitations of the low-mounted camera and simplified user tracking.',
+      'Small odometry jitter kept resetting the three-second hold timer at the waypoint, so the robot never left. Allowing a small tolerance fixed it; it still needs a check for stale data.',
+      'Choosing a robust marker (a yellow ball) beat fighting a bad camera angle for face tracking.',
     ],
     gallery: [
-      { type: 'image', src: 'media/projects/parr/ball-detection.jpg', alt: 'Camera frame with the yellow ball detected and circled in green', caption: 'Ball detection in the camera feed' },
+      { type: 'video', src: 'media/projects/parr/following-demo.mp4', poster: 'media/projects/parr/following-demo-poster.jpg', alt: 'The TurtleBot 4 following a person who holds a yellow ball on a stick around the lab', caption: 'User following: the robot tracks the yellow ball around the lab' },
+      { type: 'video', src: 'media/projects/parr/ball-detection.mp4', poster: 'media/projects/parr/ball-detection-poster.jpg', alt: 'The camera detection window switching from ball not detected to a circled ball with a live distance estimate', caption: 'Ball detection in the camera feed, with the live distance estimate' },
     ],
     links: [],
-    assetSlots: ['TurtleBot 4 photos', 'ROS 2 node graph', 'RViz screenshots', 'SLAM map', 'Gesture recognition screenshot', 'Demo video (public/media/projects/parr/demo.mp4)'],
+    assetSlots: ['TurtleBot 4 photos', 'ROS 2 node graph', 'RViz screenshots', 'SLAM map', 'Gesture recognition screenshot'],
   },
 
   // ── 04 ─────────────────────────────────────────────────────
@@ -266,61 +271,61 @@ export const projects: Project[] = [
     context: 'Experimental Robotics, University of Virginia',
     team: 'Team of 4 · with L. Kansal, M. Assadi and A. Parkinson',
     summary:
-      'A mobile robotics platform integrating LiDAR-based localization, SLAM, waypoint navigation, and camera-guided docking without wheel-encoder feedback.',
+      'A LiDAR-based mobile robot that maps an unknown space, drives to a docking target and returns home, estimating its own motion without wheel encoders.',
     overview:
-      'FridgeBot V2 is a four-wheel differential-drive mobile robot developed in ROS 2 Jazzy to map an indoor environment, navigate through waypoints, approach a docking target, and return to its starting position. LiDAR scan matching provides motion estimates in the absence of wheel-encoder odometry. The team assessed subsystem performance and the reliability of the integrated mission through experimental trials.',
+      'FridgeBot V2 is a four-wheel differential-drive robot running ROS 2 Jazzy. Its mission is to map an unknown environment, navigate to a docking target, approach it, and return to its starting position. With no wheel encoders available, motion is estimated by LiDAR scan matching.',
     heroImage: {
       type: 'image',
-      src: 'media/projects/fridgebot/hero.jpg',
-      alt: '3D point-cloud map of a building generated by the robot',
+      src: 'media/projects/fridgebot/mission-runs.jpg',
+      alt: 'Three full-system runs plotted over occupancy maps, with waypoints and the paths driven',
     },
     visual: 'image',
     technologies: ['ROS 2 Jazzy', 'Velodyne LiDAR', 'Intel RealSense', 'ICP odometry', 'RTAB-Map', 'Nav2', 'MATLAB'],
     contribution: [
-      'Analyzed recorded ROS 2 data in MATLAB to evaluate waypoint positioning, final resting error, velocity tracking, and overall mission performance.',
-      'Distinguished waypoint arrival from final resting position to quantify motion overshoot.',
-      'Developed a stopping-distance model incorporating deceleration limits and an experimentally fitted response delay, and derived a proposed distance-dependent speed limit to reduce overshoot.',
+      'Analyzed ROS 2 logs in MATLAB: waypoint errors, final resting positions, velocity tracking and full missions.',
+      'Compared where the robot first reached each waypoint with where it finally stopped.',
+      'Built the stopping-distance model that explained the overshoot, and derived a distance-based speed limit from it.',
     ],
     challenge:
-      'The main challenge was maintaining reliable localization and motion control without direct wheel feedback. Uneven surfaces, wheel slip, and interruptions in pose estimation affected navigation, while reliable target detection was required for successful docking and return.',
+      'Navigate reliably with no wheel odometry, on uneven floors where wheels slip, then finish a multi-stage mission: reach waypoints, find and dock with a target, and come home. Each stage depends on the ones before it.',
     systemDesign: [
       'Four-wheel differential-steering chassis with a Velodyne LiDAR, Intel RealSense depth camera and onboard computer.',
-      'IMU-assisted point-to-plane ICP estimates motion by registering LiDAR scans against a local map. RTAB-Map provides SLAM and loop closure, Nav2 handles waypoint navigation, camera-based perception estimates the docking target, and a mission coordinator switches between navigation and docking behaviors.',
+      'Point-to-plane ICP (IMU-assisted) estimates motion from LiDAR, RTAB-Map handles SLAM and loop closure, Nav2 drives between waypoints, the camera detects the dock, and a mission coordinator switches behaviors.',
     ],
     approach: [
       {
         title: 'Differential-drive kinematics',
-        body: 'An ideal differential-drive model relates left- and right-side linear velocities to the body’s forward velocity and yaw rate. This model assumes ideal rolling and is an approximation for a four-wheel skid-steering chassis. LiDAR-based odometry was used because wheel-encoder feedback was unavailable.',
-        equations: ['v = (v_R + v_L)/2      ω = (v_R − v_L)/b', 'ẋ = v·cos ψ   ẏ = v·sin ψ   ψ̇ = ω'],
+        body: 'The ideal no-slip model relates left and right group velocities to body motion. Slip on real floors is why LiDAR registration replaced wheel odometry.',
+        equations: ['v = \\frac{v_R + v_L}{2} \\qquad \\omega = \\frac{v_R - v_L}{b}', '\\dot{x} = v \\cos\\psi \\qquad \\dot{y} = v \\sin\\psi \\qquad \\dot{\\psi} = \\omega'],
       },
       {
         title: 'ICP odometry',
-        body: 'Point-to-plane iterative closest point (ICP) estimates the rigid transformation that aligns a LiDAR scan with the local map by minimizing residuals along the corresponding surface normals.',
-        equations: ['(R*, t*) = argmin Σ [ nᵢᵀ (R·pᵢ + t − qᵢ) ]²'],
+        body: 'Point-to-plane ICP finds the rotation and translation that best align each scan with the map, using distance along the surface normal.',
+        equations: ['(R^*, t^*) = \\operatorname{arg\\,min}_{R, \\, t} \\sum_{i} \\left[ n_i^{\\top} \\left( R \\, p_i + t - q_i \\right) \\right]^2'],
       },
       {
         title: 'Stopping-distance model',
-        body: 'The robot sometimes entered the goal region but continued moving due to the velocity smoother’s deceleration limit. At the tested forward speed of 0.55 m/s and deceleration of 0.15 m/s², ideal braking distance is approximately 1.01 m. Incorporating a fitted response delay of 0.68 s increases the predicted stopping distance to approximately 1.38 m. The model achieved a 0.13 m RMS fitting error across 27 recorded navigation legs. The resulting speed-limit equation is a proposed improvement, not a validated controller.',
-        equations: ['d_s = v·τ + v²/(2a)', 'v_max(d) = a·( √(τ² + 2d/a) − τ )'],
+        body: 'The robot often entered the goal region and kept rolling. Braking alone at 0.55 m/s and 0.15 m/s² takes about 1.01 m. Adding a fitted 0.68 s response delay gives about 1.38 m, which matched 27 logged legs within 0.13 m RMS.',
+        equations: ['d_s = v \\tau + \\frac{v^2}{2a}', 'v_{\\mathrm{max}}(d) = a \\left( \\sqrt{\\tau^2 + \\frac{2d}{a}} - \\tau \\right)'],
       },
     ],
     results: [
-      { label: 'Intermediate waypoints', value: '23 / 24', note: '95.8% of attempted intermediate waypoints reached; 28 of 29 total navigation legs completed.' },
-      { label: 'Mean waypoint error', value: '16.8 / 16.1 cm', note: 'Mean outbound and return waypoint errors calculated from the robot’s estimated pose, not independent ground truth.' },
-      { label: 'Home return', value: '2 / 3 runs', note: 'Mean estimated home-position error of 16.0 cm across the two successful returns.' },
-      { label: 'Integrated docking', value: '0 / 3', note: 'None of the three integrated docking attempts succeeded because the target was not detected. Five separate physical docking measurements achieved a mean distance of 14.88 cm against a 15 cm target, with 4.79 cm distance RMSE.' },
+      { label: 'Intermediate waypoints', value: '23 / 24', note: '95.8%; 28 of 29 navigation legs completed.' },
+      { label: 'Mean waypoint error', value: '16.8 / 16.1 cm', note: 'Outbound / return, from the robot’s own pose estimate.' },
+      { label: 'Home return', value: '2 / 3 runs', note: 'Mean estimated home error 16.0 cm.' },
+      { label: 'Integrated docking', value: '0 / 3', note: 'Isolated docking: 14.88 cm mean vs. 15 cm target, 4.79 cm RMSE.' },
     ],
     lessons: [
-      'Successful waypoint navigation alone does not establish end-to-end mission reliability. Localization, target detection, docking, and stopping behavior must be evaluated together.',
-      'Navigation errors were calculated from the robot’s localization estimates. Independent physical reference measurements and repeated controlled trials would strengthen validation of absolute navigation accuracy.',
+      'Reaching individual waypoints does not mean the mission works. Localization, target detection and stopping behavior have to be tested together.',
+      'Errors here come from the robot’s own estimate; independent ground truth would make the results stronger.',
     ],
     gallery: [
-      { type: 'image', src: 'media/projects/fridgebot/mission-runs.jpg', alt: 'Three full-system runs plotted over occupancy maps', caption: 'Three full runs: two reached home, the third aborted on a localization issue' },
+      { type: 'image', src: 'media/projects/fridgebot/robot.jpg', alt: 'FridgeBot V2 in the lab: a white enclosure on a four-wheel chassis with a Velodyne LiDAR on top', caption: 'FridgeBot V2 with its Velodyne LiDAR' },
       { type: 'image', src: 'media/projects/fridgebot/chassis.jpg', alt: 'Underside of the chassis showing gear motors and motor driver', caption: 'Chassis and drivetrain' },
       { type: 'image', src: 'media/projects/fridgebot/docking.jpg', alt: 'Bar charts of final docking distance and orientation over five trials', caption: 'Docking distance and orientation across five isolated trials' },
     ],
     links: [],
-    assetSlots: ['Robot photo', 'System architecture diagram', 'Docking video'],
+    assetSlots: ['System architecture diagram', 'Docking video'],
   },
 ];
 
