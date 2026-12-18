@@ -27,7 +27,7 @@ function Timeline({ heading, items }: { heading: string; items: Entry[] }) {
 
 export default function About() {
   return (
-    <section id="about" className="about veil" style={{ ['--veil' as string]: 0.9 }} aria-labelledby="about-title">
+    <section id="about" className="about veil" style={{ ['--veil' as string]: 0.8 }} aria-labelledby="about-title">
       <div className="container">
         <Reveal className="section-head">
           <span className="label label--bright">02</span>

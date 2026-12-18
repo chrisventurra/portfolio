@@ -23,7 +23,8 @@ export interface Fact {
 export interface Step {
   title: string;
   body: string;
-  /** Optional equation lines, shown in a monospace block. Plain text with unicode. */
+  /** Optional equation lines in LaTeX, typeset as real math (see lib/tex.ts).
+   *  One equation per string; separate side-by-side equations with \\qquad. */
   equations?: string[];
 }
 
@@ -54,6 +55,8 @@ export interface Project {
   /** Longer overview at the top of the detail page. */
   overview: string;
   heroImage: MediaItem;
+  /** Set to false to hide the photo shown under the interactive visual on the project page. */
+  showHeroPhoto?: boolean;
   visual: VisualKind;
   /**
    * Optional GLB/GLTF model in /public/models. When set, the detail page shows

@@ -368,7 +368,6 @@
   object-fit: cover;
   border: 1px solid transparent;
   background: linear-gradient(var(--bg-2), var(--bg-2)) padding-box, var(--metal-edge) border-box;
-  filter: grayscale(1) contrast(1.05);
 }
 /* Engraving-style placeholder: fine horizontal lines, like the background */
 .portrait__placeholder {
@@ -719,4 +718,36 @@
   .hero__foot {
     display: none;
   }
+}
+
+/* ── rounded, translucent surfaces ─────────────────────────── */
+.console {
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  overflow: hidden;
+}
+.console__tab:hover,
+.console__tab[aria-selected='true'] {
+  background: rgba(255, 255, 255, 0.05);
+}
+.console__key {
+  border-radius: var(--radius);
+  background: rgba(255, 255, 255, 0.04);
+  border-color: var(--edge);
+}
+.console__readout {
+  background: transparent;
+}
+.portrait img,
+.portrait__placeholder {
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-lg);
+}
+.portrait__placeholder {
+  background: repeating-linear-gradient(0deg, rgba(191, 195, 199, 0.1) 0 1px, transparent 1px 6px), var(--surface);
+}
+.nav.is-open,
+.nav nav {
+  border-radius: 0;
 }

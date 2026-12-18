@@ -34,7 +34,7 @@ export default function Skills() {
   };
 
   return (
-    <section id="skills" className="skills veil" style={{ ['--veil' as string]: 0.9 }} aria-labelledby="skills-title">
+    <section id="skills" className="skills veil" style={{ ['--veil' as string]: 0.8 }} aria-labelledby="skills-title">
       <div className="container">
         <Reveal className="section-head">
           <span className="label label--bright">03</span>

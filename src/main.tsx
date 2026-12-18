@@ -6,6 +6,7 @@ import './styles/variables.css';
 import './styles/globals.css';
 import './styles/sections.css';
 import './styles/projects.css';
+import './styles/buttons.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

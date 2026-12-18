@@ -3,6 +3,9 @@
 // ─────────────────────────────────────────────────────────────
 
 export const site = {
+  /** Show the equation boxes in each project's "Technical approach" steps.
+   *  The equations stay in data/projects.ts; set to true to bring them back. */
+  showEquations: true,
   background: {
     /**
      * 'shader' = animated WebGL line-field (default).

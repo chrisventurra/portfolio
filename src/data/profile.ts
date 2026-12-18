@@ -8,10 +8,10 @@ export const profile = {
   name: 'Chris Ventura',
   fullName: 'Chris Valencia Ventura',
   initials: 'CV',
-  disciplines: ['Mechanical Engineering', 'Robotics', 'Controls'],
+  disciplines: ['Robotics', 'Mechatronics', 'Controls'],
   location: 'Arlington, VA',
   intro:
-    'I design and build robotic systems that bring together mechanical design, sensing, and control.',
+    'I design and build systems that bring together mechanical design, sensing, and control.',
 
   about: [
     'I am a Mechanical Engineering student at the University of Virginia with interests in robotics, controls, and autonomous systems. My work brings together mechanical design, sensing, programming, and feedback control to solve engineering problems.',
@@ -19,11 +19,11 @@ export const profile = {
   ],
 
   /** Put a portrait at public/media/about/portrait.jpg and set this to that path. */
-  portrait: '',
+  portrait: 'media/about/portrait.jpg',
 
   contact: {
-    email: 'evr7qv@virginia.edu',
-    linkedin: '', // e.g. 'https://www.linkedin.com/in/your-name'
+    email: 'chrisventurra14@gmail.com',
+    linkedin: 'https://www.linkedin.com/in/christopher-v-v/', // e.g. 'https://www.linkedin.com/in/your-name'
     github: '', // e.g. 'https://github.com/your-name'
     resume: '', // e.g. 'resume/Chris-Ventura-Resume.pdf' (put the PDF in public/resume/)
   },
@@ -39,7 +39,7 @@ export const profile = {
 
   research: [
     {
-      title: 'Cable-driven exoskeleton control',
+      title: 'Cable-driven exoskeleton',
       org: 'WEARLab, University of Virginia',
       period: 'Summer 2026',
       detail:

@@ -42,6 +42,8 @@ export function useCanvasLoop(
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
       const { w, h, dpr } = size.current;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height); // canvases are translucent, so clear each frame
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       drawRef.current({ ctx, w, h, dt, t: tRef.current });
     };
@@ -75,7 +77,7 @@ export function useCanvasLoop(
 // ── small drawing helpers shared by the scenes ────────────────
 
 export const INK = {
-  bg: '#0b0b0b',
+  bg: 'rgba(14, 14, 16, 0.35)', // translucent: the panel behind shows through
   grid: 'rgba(255,255,255,0.045)',
   gridMajor: 'rgba(255,255,255,0.08)',
   line: '#bfc3c7',

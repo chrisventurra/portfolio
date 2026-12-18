@@ -742,3 +742,29 @@
 .cad__loading {
   background: transparent;
 }
+
+/* ── Equations: real typeset math (MathML, see lib/tex.ts) ──────── */
+.equation {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 22px;
+  font-family: inherit;
+  overflow-x: auto; /* long equations scroll on narrow phones instead of overflowing */
+}
+.equation math {
+  margin: 0;
+  font-family: 'Cambria Math', 'STIX Two Math', 'Latin Modern Math', 'Times New Roman', math;
+  font-size: 19px;
+  color: var(--highlight);
+}
+.equation math mtext {
+  font-family: var(--font-body);
+  font-size: 0.82em;
+  color: var(--muted, #a1a1a6);
+}
+@media (max-width: 640px) {
+  .equation math {
+    font-size: 16px;
+  }
+}

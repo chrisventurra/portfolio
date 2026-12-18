@@ -71,7 +71,13 @@
   --gutter: clamp(20px, 4vw, 64px);
   --max: 1440px;
   --nav-h: 64px;
-  --radius: 2px;
+  --radius: 10px;        /* buttons, keys, small boxes */
+  --radius-md: 16px;     /* images, notes, equations */
+  --radius-lg: 22px;     /* big panels */
+  /* translucent card surface + hairline edge */
+  --surface: rgba(22, 22, 24, 0.62);
+  --surface-2: rgba(30, 30, 33, 0.55);
+  --edge: rgba(255, 255, 255, 0.08);
 
   /* ── motion ────────────────────────────────────────────── */
   --ease: cubic-bezier(0.2, 0.7, 0.1, 1);

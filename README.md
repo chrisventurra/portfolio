@@ -187,8 +187,6 @@ with no extra setup.
 - [ ] Portrait (`profile.ts` → `portrait`)
 - [ ] Leadership entries (`profile.ts`)
 - [ ] PARR: confirm the Nav2 integration status (`projects.ts` → `status`)
-- [ ] Torev: Teensy and ESP32 are listed because the brief named them; the technical
-      report doesn't mention them, so confirm they belong
 - [ ] Exoskeleton: the 1.52° → 1.37° MAE comes from the research slides; confirm it
 - [ ] Skills: make the Git and CAD descriptions more specific (`skills.ts`)
 - [ ] Project links (GitHub repos, reports) in each project's `links: []`

@@ -1,5 +1,4 @@
 import { profile } from '../data/profile';
-import { asset } from '../lib/hooks';
 import Reveal from './Reveal';
 
 /**
@@ -13,8 +12,6 @@ export default function Contact() {
   const links = [
     { label: 'Email', href: c.email ? `mailto:${c.email}` : '', note: c.email },
     { label: 'LinkedIn', href: c.linkedin, note: '' },
-    { label: 'GitHub', href: c.github, note: '' },
-    { label: 'Resume', href: c.resume ? asset(c.resume) : '', note: 'PDF' },
   ];
   return (
     <section id="contact" className="contact" aria-labelledby="contact-title">
@@ -37,7 +34,7 @@ export default function Contact() {
                 key={l.label}
                 className={`btn ${l.label === 'Email' ? 'btn--solid' : ''}`}
                 href={l.href}
-                {...(l.href.startsWith('http') || l.label === 'Resume' ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                {...(l.href.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
               >
                 {l.label}
                 {l.note && <span className="btn__note">{l.note}</span>}

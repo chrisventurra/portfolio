@@ -47,10 +47,10 @@ export const skillGroups: SkillGroup[] = [
     label: 'Hardware',
     code: 'SYS.04',
     skills: [
-      { name: 'Microcontrollers', detail: 'Teensy 4.1 running a real-time control loop for an exoskeleton; embedded control for a motion stage.', projects: ['exoskeleton', 'torev-field-mapping'] },
+      { name: 'Microcontrollers', detail: 'Teensy 4.1 running a real-time control loop for an exoskeleton; ESP32 control of a three-axis motion stage.', projects: ['exoskeleton', 'torev-field-mapping'] },
       { name: 'Motor drivers', detail: 'PWM control of DC gearmotors through DRV8871 drivers, including deadband compensation.', projects: ['exoskeleton'] },
       { name: 'IMUs', detail: 'BNO055 orientation sensing for elbow angle feedback, and the noise problems that come with it.', projects: ['exoskeleton'] },
-      { name: 'Encoders', detail: 'Converting encoder counts to cable travel and to micrometer-stage height (about 71 nm per count, nominal).', projects: ['exoskeleton', 'torev-field-mapping'] },
+      { name: 'Encoders', detail: 'Converting encoder counts to cable travel and to micrometer-stage height (about 18 nm per count, theoretical).', projects: ['exoskeleton', 'torev-field-mapping'] },
       { name: 'Stepper motors', detail: 'Step-to-distance math for geared rotary and lead-screw axes, plus homing with proximity sensors.', projects: ['torev-field-mapping'] },
       { name: 'Mechanical systems', detail: 'Cable transmissions, lead screws, gearboxes and backlash; testing return repeatability with a dial indicator.', projects: ['torev-field-mapping', 'exoskeleton'] },
     ],

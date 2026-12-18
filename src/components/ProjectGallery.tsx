@@ -4,7 +4,7 @@ import Reveal from './Reveal';
 
 export default function ProjectGallery() {
   return (
-    <section id="projects" className="projects veil" style={{ ['--veil' as string]: 0.82 }} aria-labelledby="projects-title">
+    <section id="projects" className="projects veil" style={{ ['--veil' as string]: 0.72 }} aria-labelledby="projects-title">
       <div className="container">
         <Reveal className="section-head">
           <span className="label label--bright">01</span>

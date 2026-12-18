@@ -362,3 +362,9 @@ button {
 .readouts > * {
   min-width: 0;
 }
+
+/* ── rounded, translucent surfaces ─────────────────────────── */
+.tag {
+  border-radius: 999px;
+}
+

@@ -1,5 +1,7 @@
+import { texToMathML } from '../lib/tex';
 import { lazy, Suspense, useEffect, useRef, type ReactNode } from 'react';
 import { getProject, projects } from '../data/projects';
+import { site } from '../data/site';
 import ProjectVisual from '../components/ProjectVisual';
 import Media from '../components/Media';
 import Reveal from '../components/Reveal';
@@ -84,7 +86,7 @@ export default function ProjectPage({ slug }: { slug: string }) {
           <div className="panel panel--large">
             <ProjectVisual project={project} />
           </div>
-          {project.visual !== 'image' && <Media item={project.heroImage} eager className="project__hero-photo" />}
+          {project.visual !== 'image' && project.showHeroPhoto !== false && <Media item={project.heroImage} eager className="project__hero-photo" />}
           {project.model && (
             <Suspense fallback={null}>
               <ModelViewer src={project.model.src} alt={project.model.alt} />
@@ -131,10 +133,13 @@ export default function ProjectPage({ slug }: { slug: string }) {
                     <h3 className="step__title">{s.title}</h3>
                   </div>
                   <p>{s.body}</p>
-                  {s.equations && (
-                    <pre className="equation" aria-label={`Equations for ${s.title}`}>
-                      {s.equations.join('\n')}
-                    </pre>
+                  {site.showEquations && s.equations && (
+                    <div
+                      className="equation"
+                      role="group"
+                      aria-label={`Equations for ${s.title}`}
+                      dangerouslySetInnerHTML={{ __html: s.equations.map(texToMathML).join('') }}
+                    />
                   )}
                 </li>
               ))}
