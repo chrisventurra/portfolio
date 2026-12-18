@@ -317,7 +317,7 @@ export default function CadScanScene({ compact = false }: { compact?: boolean })
   useEffect(() => {
     if (!armed) return;
     const canvas = canvasRef.current;
-    const gl = canvas?.getContext('webgl2', { antialias: true, alpha: false });
+    const gl = canvas?.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: true });
     if (!canvas || !gl) {
       setStatus('fallback');
       return;
@@ -465,7 +465,7 @@ export default function CadScanScene({ compact = false }: { compact?: boolean })
         ];
         const viewProj = mul(perspective(fov, aspect, d * 0.05, d * 4), lookAt(eye, target));
 
-        gl.clearColor(0.043, 0.043, 0.043, 1);
+        gl.clearColor(0, 0, 0, 0); // transparent: the rounded panel shows behind the model
         gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
         gl.enable(gl.DEPTH_TEST);
 
@@ -651,7 +651,7 @@ export default function CadScanScene({ compact = false }: { compact?: boolean })
           Rotate model
         </button>
         {!running ? (
-          <button type="button" className="btn btn--sm btn--solid" onClick={run} disabled={status !== 'ready'}>
+          <button type="button" className="btn btn--sm" onClick={run} disabled={status !== 'ready'}>
             {readout.n > 0 && !done ? 'Resume scan' : 'Run scan'}
           </button>
         ) : (
@@ -659,13 +659,13 @@ export default function CadScanScene({ compact = false }: { compact?: boolean })
             Pause
           </button>
         )}
-        <button type="button" className="btn btn--sm btn--ghost" onClick={reset}>
+        <button type="button" className="btn btn--sm" onClick={reset}>
           Reset
         </button>
-        <button type="button" className="btn btn--sm btn--ghost" onClick={() => zoom(0.85)} aria-label="Zoom in">
+        <button type="button" className="btn btn--sm" onClick={() => zoom(0.85)} aria-label="Zoom in">
           +
         </button>
-        <button type="button" className="btn btn--sm btn--ghost" onClick={() => zoom(1.15)} aria-label="Zoom out">
+        <button type="button" className="btn btn--sm" onClick={() => zoom(1.15)} aria-label="Zoom out">
           −
         </button>
         <span className="scene__hint label">drag to orbit</span>

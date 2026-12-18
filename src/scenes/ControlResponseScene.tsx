@@ -331,7 +331,13 @@ export default function ControlResponseScene({ compact = false }: { compact?: bo
       </div>
       <div className="scene__controls">
         {Object.entries(PRESETS).map(([name, g]) => (
-          <button key={name} type="button" className="btn btn--sm btn--ghost" onClick={() => restart(g)}>
+          <button
+            key={name}
+            type="button"
+            className="btn btn--sm"
+            aria-pressed={g.kp === gains.kp && g.ki === gains.ki && g.kd === gains.kd}
+            onClick={() => restart(g)}
+          >
             {name}
           </button>
         ))}

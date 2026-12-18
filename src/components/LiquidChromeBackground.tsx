@@ -79,7 +79,12 @@ export default function LiquidChromeBackground() {
       density: gl.getUniformLocation(prog, 'uDensity'),
       octaves: gl.getUniformLocation(prog, 'uOctaves'),
       style: gl.getUniformLocation(prog, 'uStyle'),
+      ptr: gl.getUniformLocation(prog, 'uPtr'),
+      ptrVel: gl.getUniformLocation(prog, 'uPtrVel'),
+      glass: gl.getUniformLocation(prog, 'uGlass'),
+      loop: gl.getUniformLocation(prog, 'uLoop'),
     };
+    const IX = site.background.interaction;
 
     // ── quality ────────────────────────────────────────────────
     // The shader is soft and blurry by nature, so rendering below native
@@ -89,11 +94,12 @@ export default function LiquidChromeBackground() {
     // spaced widely enough that more pixels add cost, not detail).
     const bgDpr = (dpr: number) => (tier === 'high' ? Math.min(dpr, 1.25) : Math.min(dpr, 1) * 0.75);
     const maxFps = tier === 'high' ? 30 : 24; // slow motion needs no more
-    const styleId = { liquid: 0, halftone: 1, lines: 2 }[site.background.style] ?? 0;
+    const styleId = { liquid: 0, halftone: 1, lines: 2, fluted: 3 }[site.background.style] ?? 0;
     gl.uniform1i(U.style, styleId);
     // liquid metal looks best smooth (2 octaves); the others like a bit more detail
     gl.uniform1f(U.octaves, styleId === 0 || tier === 'low' ? 2 : 3);
 
+    let pxScale = 1;
     const resize = () => {
       let r = bgDpr(window.devicePixelRatio || 1);
       // Hard cap on pixel count: big monitors would otherwise cost far more
@@ -113,6 +119,10 @@ export default function LiquidChromeBackground() {
       // on-screen spacing (about 8 CSS px) on phones and monitors.
       const shortCss = Math.min(window.innerWidth, window.innerHeight);
       gl.uniform1f(U.density, Math.max(55, Math.min(120, shortCss / 8.5)));
+      // Ripple + glass settings, converted from CSS px to canvas px.
+      pxScale = w / window.innerWidth;
+      const flute = Math.min(w, h) / IX.ridges;
+      gl.uniform3f(U.glass, IX.glassDistortion, IX.reflectionIntensity, Math.max(6, flute));
     };
     resize();
 
@@ -123,6 +133,66 @@ export default function LiquidChromeBackground() {
       target.mx = (e.clientX / window.innerWidth) * 2 - 1;
       target.my = -((e.clientY / window.innerHeight) * 2 - 1);
     };
+
+    // ── mouse ──────────────────────────────────────────────────
+    // The cursor is followed with a little inertia. The shader uses its
+    // position (the liquid bends toward it and brightens) and its velocity
+    // (the liquid is dragged along), so the surface flows back on its own
+    // once the cursor stops. Presence fades in/out smoothly.
+    let clock = 0; // real seconds, advanced only while drawing
+    const ptr = { x: 0, y: 0, sx: 0, sy: 0, vx: 0, vy: 0, on: 0, target: 0, fresh: true, gain: 1, lastT: 0 };
+    const interactive = IX.enabled && !reduced;
+    const feed = (x: number, y: number, gain: number) => {
+      ptr.x = x;
+      ptr.y = y;
+      ptr.gain = gain;
+      if (ptr.fresh) {
+        ptr.sx = x; // first contact: start here, no sweep from the old spot
+        ptr.sy = y;
+        ptr.fresh = false;
+      }
+      ptr.target = 1;
+      ptr.lastT = clock;
+    };
+    const onPtr = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') return; // touches handled below
+      feed(e.clientX, e.clientY, 1);
+    };
+    const onLeave = () => {
+      ptr.target = 0;
+      ptr.fresh = true;
+    };
+    // Touch: passive listeners only, so scrolling is never blocked. Gentler.
+    const onTouchStart = (e: TouchEvent) => {
+      ptr.fresh = true;
+      const t = e.touches[0];
+      if (t) feed(t.clientX, t.clientY, 0.6);
+    };
+    const onTouchMove = (e: TouchEvent) => {
+      const t = e.touches[0];
+      if (t) feed(t.clientX, t.clientY, 0.6);
+    };
+    const stepPointer = (dt: number) => {
+      clock += dt;
+      if (!interactive) return;
+      if (ptr.gain < 1 && clock - ptr.lastT > 1.2) ptr.target = 0; // a touch lets go
+      const k = IX.smoothing > 0 ? 1 - Math.exp(-dt / IX.smoothing) : 1;
+      const px = ptr.sx, py = ptr.sy;
+      ptr.sx += (ptr.x - ptr.sx) * k;
+      ptr.sy += (ptr.y - ptr.sy) * k;
+      // velocity, smoothed, and eased back to zero so the liquid settles
+      const kv = 1 - Math.exp(-dt / 0.25);
+      ptr.vx += ((ptr.sx - px) / Math.max(dt, 1e-3) - ptr.vx) * kv;
+      ptr.vy += ((ptr.sy - py) / Math.max(dt, 1e-3) - ptr.vy) * kv;
+      ptr.on += (ptr.target - ptr.on) * (1 - Math.exp(-dt / 0.4));
+    };
+    if (interactive) {
+      window.addEventListener('pointermove', onPtr, { passive: true });
+      document.documentElement.addEventListener('mouseleave', onLeave);
+      window.addEventListener('touchstart', onTouchStart, { passive: true });
+      window.addEventListener('touchmove', onTouchMove, { passive: true });
+    }
+
     // Scroll values are read on scroll events, not every frame, so the
     // render loop never forces a layout.
     const inputs = { scroll: 0, bright: 0 };
@@ -185,6 +255,14 @@ export default function LiquidChromeBackground() {
       cur.my += (target.my - cur.my) * k;
       cur.scroll += (readScroll() - cur.scroll) * k;
       cur.bright += (readBright() - cur.bright) * k;
+      stepPointer(dt);
+      // glass style: the shader's 5-unit loop, stretched to loopSeconds of
+      // real time (longer = slower, calmer light). Still loops seamlessly.
+      const P = site.background.loopSeconds;
+      gl.uniform1f(U.loop, ((clock % P) / P) * 5);
+      const sens = IX.sensitivity * ptr.gain;
+      gl.uniform4f(U.ptr, ptr.sx * pxScale, (window.innerHeight - ptr.sy) * pxScale, ptr.on, IX.radius * pxScale);
+      gl.uniform3f(U.ptrVel, ptr.vx * pxScale * sens, -ptr.vy * pxScale * sens, IX.strength * ptr.gain);
       gl.uniform1f(U.time, time);
       gl.uniform2f(U.mouse, cur.mx, cur.my);
       gl.uniform1f(U.scroll, cur.scroll);
@@ -241,6 +319,10 @@ export default function LiquidChromeBackground() {
       mo.disconnect();
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointermove', onPtr);
+      document.documentElement.removeEventListener('mouseleave', onLeave);
+      window.removeEventListener('touchstart', onTouchStart);
+      window.removeEventListener('touchmove', onTouchMove);
       window.removeEventListener('resize', resize);
       document.removeEventListener('visibilitychange', onVis);
       canvas.removeEventListener('webglcontextlost', onLost);

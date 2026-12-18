@@ -456,7 +456,7 @@ export default function MotorScanScene({ compact = false }: { compact?: boolean 
           Rotate model
         </button>
         {!running ? (
-          <button type="button" className="btn btn--sm btn--solid" onClick={run}>
+          <button type="button" className="btn btn--sm" onClick={run}>
             {count > 0 && !done ? 'Resume scan' : 'Run scan'}
           </button>
         ) : (
@@ -464,7 +464,7 @@ export default function MotorScanScene({ compact = false }: { compact?: boolean 
             Pause
           </button>
         )}
-        <button type="button" className="btn btn--sm btn--ghost" onClick={reset}>
+        <button type="button" className="btn btn--sm" onClick={reset}>
           Reset
         </button>
         <span className="scene__hint label">drag to orbit</span>

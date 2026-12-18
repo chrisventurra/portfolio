@@ -597,13 +597,12 @@ export default function NavigationScene({ compact = false }: { compact?: boolean
         aria-label="Top-down simulated room map with a TurtleBot-style robot, its camera field of view, LiDAR rays, obstacles, waypoints and the planned path. Use the buttons below to send the robot to a waypoint, or click a free spot on the map."
       />
       <div className="scene__controls">
-        {WAYPOINTS.map((wp, k) => (
+        {WAYPOINTS.map((wp) => (
           <button key={wp.label} type="button" className="btn btn--sm" onClick={() => sendTo(wp.x, wp.y, wp.label)}>
-            {k === 0 ? '☝ ' : '✌ '}
             {wp.label}
           </button>
         ))}
-        <button type="button" className="btn btn--sm btn--ghost" onClick={reset}>
+        <button type="button" className="btn btn--sm" onClick={reset}>
           Reset
         </button>
         <span className="scene__hint label">or click the map</span>

@@ -217,16 +217,15 @@
 }
 .btn--sm {
   min-height: 40px;
+  min-width: 40px; /* icon buttons (+ / −) stay square, same height as the rest */
   padding: 0 14px;
   font-size: 11.5px;
 }
-.btn--ghost {
-  background: none;
-  border-color: #2b2b2b;
-}
+/* Selected / switched-on state, the same for every simulation button */
 .btn[aria-pressed='true'] {
-  --btn-bg: #1d1d1d;
+  --btn-bg: #222;
   color: var(--highlight);
+  box-shadow: inset 0 0 0 1px rgba(238, 238, 238, 0.28);
 }
 
 /* range sliders, styled as metal faders */
@@ -314,7 +313,7 @@
 /* ── project detail page ───────────────────────────────────── */
 .project {
   padding: calc(var(--nav-h) + 40px) 0 clamp(80px, 10vw, 140px);
-  background: rgba(5, 5, 5, 0.9);
+  background: rgba(5, 5, 5, 0.8);
   min-height: 100vh;
 }
 .back {
@@ -671,4 +670,75 @@
 .btn:disabled {
   opacity: 0.45;
   cursor: wait;
+}
+
+/* keep tall figures (CAD, plots) from dominating the gallery */
+.gallery .media__frame img {
+  max-height: 460px;
+  object-fit: contain;
+  background: #0b0b0b;
+}
+
+/* ── rounded, translucent surfaces ─────────────────────────── */
+.panel {
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  overflow: hidden;
+  box-shadow: 0 30px 80px -40px rgba(0, 0, 0, 0.8);
+}
+.exhibit:hover .panel {
+  border-color: rgba(255, 255, 255, 0.14);
+}
+.scene__canvas,
+.scene--loading {
+  background: transparent;
+}
+.scene__bar {
+  border-bottom-color: var(--edge);
+}
+.media__frame {
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+.media--plate .media__frame {
+  border-radius: 0;
+  background: transparent;
+}
+.gallery .media__frame img {
+  background: transparent;
+}
+.status-note {
+  border: 1px solid var(--edge);
+  border-left: 1px solid var(--edge);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+.equation {
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+.readouts {
+  gap: 10px;
+}
+.readout {
+  outline: none;
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+.slot,
+.model-viewer {
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+.cad__label {
+  border-radius: 6px;
+  border-left: 0;
+  background: rgba(10, 10, 12, 0.7);
+}
+.cad__loading {
+  background: transparent;
 }
